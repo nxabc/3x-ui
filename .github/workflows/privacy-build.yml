@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   pull_request:
   push:
-    branches: [personal-edition]
+    branches: [personal-edition, sync-v3.12.0]
     paths:
       - '**.go'
       - go.mod
@@ -70,4 +70,34 @@ jobs:
           path: |
             privacy-panel-linux-amd64.tar.gz
             privacy-panel-linux-amd64.tar.gz.sha256
+          if-no-files-found: error
+      - name: Assemble full installer from this tested panel
+        env:
+          PERSONAL_PANEL_ARCHIVE: ${{ github.workspace }}/privacy-panel-linux-amd64.tar.gz
+        run: |
+          bash -n install.sh
+          shellcheck --severity=error install.sh scripts/personal/*.sh
+          bash scripts/personal/package.sh
+      - name: Fresh Ubuntu install and HTTP checks
+        env:
+          XUI_NONINTERACTIVE: '1'
+          XUI_DB_TYPE: sqlite
+          XUI_SSL_MODE: none
+          XUI_ENABLE_FAIL2BAN: 'false'
+          XUI_PANEL_PORT: '2053'
+          XUI_WEB_BASE_PATH: /privacyci/
+          XUI_USERNAME: personal-ci
+          XUI_PASSWORD: ephemeral-ci-password-not-for-deployment
+        run: sudo --preserve-env=XUI_NONINTERACTIVE,XUI_DB_TYPE,XUI_SSL_MODE,XUI_ENABLE_FAIL2BAN,XUI_PANEL_PORT,XUI_WEB_BASE_PATH,XUI_USERNAME,XUI_PASSWORD bash scripts/personal/smoke-install.sh
+      - name: Debian 13 binary compatibility
+        run: docker run --rm -v "$PWD/full/x-ui:/payload:ro" debian:13 bash -ec '/payload/x-ui -v | grep 3.12.0; /payload/bin/xray-linux-amd64 version'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: personal-full-installer-v3.12.0
+          path: |
+            x-ui-linux-amd64.tar.gz
+            x-ui-linux-amd64.tar.gz.sha256
+            install.sh
+            install.sh.sha256
+            INSTALLER_SOURCE_COMMIT
           if-no-files-found: error

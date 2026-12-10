@@ -2,8 +2,8 @@
 set -euo pipefail
 mkdir -p inputs full overlay
 fetch() { curl -fL --retry 4 --connect-timeout 20 --max-time 600 -o "$2" "$1"; }
-upstream=https://github.com/MHSanaei/3x-ui/releases/download/v3.11.0
-personal=https://github.com/nxabc/3x-ui/releases/download/v3.11.0
+upstream=https://github.com/MHSanaei/3x-ui/releases/download/v3.12.0
+personal=https://github.com/nxabc/3x-ui/releases/download/v3.12.0
 fetch "$upstream/x-ui-linux-amd64.tar.gz" inputs/x-ui-linux-amd64.tar.gz
 fetch "$upstream/x-ui-linux-amd64.tar.gz.sha256" inputs/x-ui-linux-amd64.tar.gz.sha256
 (cd inputs && sha256sum -c x-ui-linux-amd64.tar.gz.sha256)
@@ -27,7 +27,7 @@ printf '%s\n' "$GITHUB_SHA" > INSTALLER_SOURCE_COMMIT
 cp INSTALLER_SOURCE_COMMIT full/x-ui/
 chmod +x full/x-ui/x-ui full/x-ui/x-ui.sh full/x-ui/install.sh
 (cd full/x-ui && sha256sum -c ../../inputs/core-before.sha256)
-full/x-ui/x-ui -v | grep 3.11.0
+full/x-ui/x-ui -v | grep 3.12.0
 cmp overlay/x-ui full/x-ui/x-ui
 tar -czf x-ui-linux-amd64.tar.gz -C full x-ui
 sha256sum x-ui-linux-amd64.tar.gz > x-ui-linux-amd64.tar.gz.sha256

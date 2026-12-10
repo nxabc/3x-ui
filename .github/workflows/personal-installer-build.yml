@@ -34,10 +34,10 @@ jobs:
         run: sudo --preserve-env=XUI_NONINTERACTIVE,XUI_DB_TYPE,XUI_SSL_MODE,XUI_ENABLE_FAIL2BAN,XUI_PANEL_PORT,XUI_WEB_BASE_PATH,XUI_USERNAME,XUI_PASSWORD bash scripts/personal/smoke-install.sh
       - name: Debian 13 binary compatibility smoke check
         run: |
-          docker run --rm -v "$PWD/full/x-ui:/payload:ro" debian:13 bash -ec '/payload/x-ui -v | grep 3.11.0; /payload/bin/xray-linux-amd64 version'
+          docker run --rm -v "$PWD/full/x-ui:/payload:ro" debian:13 bash -ec '/payload/x-ui -v | grep 3.12.0; /payload/bin/xray-linux-amd64 version'
       - uses: actions/upload-artifact@v7
         with:
-          name: personal-full-installer-v3.11.0
+          name: personal-full-installer-v3.12.0
           path: |
             x-ui-linux-amd64.tar.gz
             x-ui-linux-amd64.tar.gz.sha256

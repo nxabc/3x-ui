@@ -7,8 +7,8 @@ import sys
 args = sys.argv[1:]
 urls = [a for a in args if a.startswith("https://")]
 url = urls[-1] if urls else ""
-own = "https://github.com/nxabc/3x-ui/releases/download/v3.11.0/"
-raw = "https://raw.githubusercontent.com/nxabc/3x-ui/v3.11.0/"
+own = "https://github.com/nxabc/3x-ui/releases/download/v3.12.0/"
+raw = "https://raw.githubusercontent.com/nxabc/3x-ui/v3.12.0/"
 if not (url.startswith(own) or url.startswith(raw)):
     os.execv("/usr/bin/curl", ["curl", *args])
 name = url.rsplit("/", 1)[-1]
