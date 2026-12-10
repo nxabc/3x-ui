@@ -89,6 +89,11 @@ jobs:
           XUI_USERNAME: personal-ci
           XUI_PASSWORD: ephemeral-ci-password-not-for-deployment
         run: sudo --preserve-env=XUI_NONINTERACTIVE,XUI_DB_TYPE,XUI_SSL_MODE,XUI_ENABLE_FAIL2BAN,XUI_PANEL_PORT,XUI_WEB_BASE_PATH,XUI_USERNAME,XUI_PASSWORD bash scripts/personal/smoke-install.sh
+      - name: Browser login and advertising network regression
+        working-directory: frontend
+        run: |
+          npx playwright install --with-deps chromium
+          node scripts/privacy-browser.mjs
       - name: Debian 13 binary compatibility
         run: docker run --rm -v "$PWD/full/x-ui:/payload:ro" debian:13 bash -ec '/payload/x-ui -v | grep 3.12.0; /payload/bin/xray-linux-amd64 version'
       - uses: actions/upload-artifact@v7

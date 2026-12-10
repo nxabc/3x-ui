@@ -1,6 +1,6 @@
 name: Personal Edition full installer
 on:
-  # Full packaging now runs after tests in privacy-build.yml, using the same commit.'s panel.
+  # Full packaging now runs after tests in privacy-build.yml, using the panel built from the same commit.
   # Legacy standalone workflow must not fetch an unpublished personal release.
   pull_request:
     branches: [personal-edition]
