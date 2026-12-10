@@ -1,6 +1,8 @@
 name: Personal Edition full installer
 on:
-  push:
+  # Full packaging now runs after tests in privacy-build.yml, using the same commit.'s panel.
+  # Legacy standalone workflow must not fetch an unpublished personal release.
+  pull_request:
     branches: [personal-edition]
     paths:
       - install.sh
@@ -11,6 +13,7 @@ permissions:
   contents: read
 jobs:
   package-and-install:
+    if: github.repository != 'nxabc/3x-ui'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7

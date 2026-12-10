@@ -4,81 +4,9 @@ on:
   workflow_dispatch:
 
 jobs:
-  publish-personal-installer:
-    if: github.repository == 'nxabc/3x-ui' && github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - name: Select tested blank-page panel artifact
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          run=41120158044
-          test "$(gh api repos/$GH_REPO/actions/runs/$run --jq .conclusion)" = success
-          source=$(gh api repos/$GH_REPO/actions/runs/$run --jq .head_sha)
-          git diff --exit-code "$source" HEAD -- frontend internal go.mod go.sum main.go
-          gh run download "$run" -n privacy-panel-linux-amd64 -D tested-panel
-          (cd tested-panel && sha256sum -c privacy-panel-linux-amd64.tar.gz.sha256)
-          node scripts/privacy/check.mjs
-          grep -q '<Layout.Content className="content-area" />' frontend/src/pages/sponsors/SponsorsPage.tsx
-      - name: Assemble full package using the tested panel
-        env:
-          PERSONAL_PANEL_ARCHIVE: ${{ github.workspace }}/tested-panel/privacy-panel-linux-amd64.tar.gz
-        run: |
-          bash -n install.sh
-          shellcheck --severity=error install.sh scripts/personal/*.sh
-          bash scripts/personal/package.sh
-      - name: Fresh Ubuntu installation and HTTP checks
-        env:
-          XUI_NONINTERACTIVE: '1'
-          XUI_DB_TYPE: sqlite
-          XUI_SSL_MODE: none
-          XUI_ENABLE_FAIL2BAN: 'false'
-          XUI_PANEL_PORT: '2053'
-          XUI_WEB_BASE_PATH: /privacyci/
-          XUI_USERNAME: personal-ci
-          XUI_PASSWORD: ephemeral-ci-password-not-for-deployment
-        run: sudo --preserve-env=XUI_NONINTERACTIVE,XUI_DB_TYPE,XUI_SSL_MODE,XUI_ENABLE_FAIL2BAN,XUI_PANEL_PORT,XUI_WEB_BASE_PATH,XUI_USERNAME,XUI_PASSWORD bash scripts/personal/smoke-install.sh
-      - name: Debian 13 binary compatibility
-        run: docker run --rm -v "$PWD/full/x-ui:/payload:ro" debian:13 bash -ec '/payload/x-ui -v | grep 3.11.0; /payload/bin/xray-linux-amd64 version'
-      - name: Back up old release attachments and source tag
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          mkdir previous-release
-          gh release view v3.11.0 --json name,body,tagName,isPrerelease > previous-release/release.json
-          gh release download v3.11.0 -D previous-release
-          git rev-parse refs/tags/v3.11.0 > previous-release/TAG_COMMIT
-          # The release operator archives the tag with existing Git credentials.
-          tar -czf "rollback-v3.11.0-$GITHUB_RUN_ID.tar.gz" -C previous-release .
-          gh release upload v3.11.0 "rollback-v3.11.0-$GITHUB_RUN_ID.tar.gz"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: previous-v3.11.0-assets
-          path: previous-release/
-      - name: Replace v3.11.0 attachments after validation
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          sha256sum -c x-ui-linux-amd64.tar.gz.sha256
-          sha256sum -c install.sh.sha256
-          release=$(gh api repos/$GH_REPO/releases/tags/v3.11.0 --jq .id)
-          gh api --method PATCH repos/$GH_REPO/releases/$release -F draft=true > /dev/null
-          gh release upload v3.11.0 tested-panel/privacy-panel-linux-amd64.tar.gz tested-panel/privacy-panel-linux-amd64.tar.gz.sha256 x-ui-linux-amd64.tar.gz x-ui-linux-amd64.tar.gz.sha256 install.sh install.sh.sha256 INSTALLER_SOURCE_COMMIT --clobber
-          # The release operator updates the source tag after successful upload.
-          gh api --method PATCH repos/$GH_REPO/releases/$release -F draft=false -F prerelease=true -f target_commitish="$GITHUB_SHA" > /dev/null
-
+  # Personal releases are assembled by privacy-build.yml. Publication is a
+  # separate owner-approved operation after reviewing its exact commit/artifacts.
+  # Do not reuse the former v3.11.0 same-version overwrite job for new versions.
   build:
     if: github.repository != 'nxabc/3x-ui'
     permissions:

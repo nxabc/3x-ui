@@ -1,78 +1,39 @@
-# Privacy Edition — implementation and acceptance status
+# 3X-UI Personal Edition v3.12.0
 
-## Scope
+## Source and scope
 
-Source: user-supplied `3x-ui-3.11.0.tar.gz`, SHA256
-`93480008d098f030ee8e4254599526e7b9d26de0c460e8d10fd30aa0ce18c5e2`.
-The archive has no upstream Git history. `archive-v3.11.0` is a local snapshot,
-not proof of equivalence to the upstream signed/tagged release.
+Official baseline: v3.12.0, commit `0ed4e0355cf1fe94a396d60cb637745a2ded28ec`.
+Merged onto the existing personal history without rewriting v3.11.0.
+Only the personal privacy/update-channel patches and build/documentation files
+are different from this official baseline. Database, Xray core management,
+protocols, subscriptions, login/2FA and other features inherit official changes.
 
-Login and dashboard sponsor slots are removed. The sponsor route/menu remain;
-the page content is intentionally empty. Official voluntary donation links elsewhere are unchanged.
-The sponsor hook performs no request. The compatible backend list returns
-`{"sponsors":[]}`; logo requests return the existing unknown-logo error.
-All sponsor download/cache helpers have been removed so they cannot be reused
-accidentally. Database, protocols and Xray service code are unchanged.
+Login/dashboard sponsor slots are removed. The sponsor menu and route remain,
+with an intentionally empty page. The frontend sponsor hook makes no request.
+The compatible list endpoint returns `{"sponsors":[]}`; logo requests return
+404 without reading files or fetching any external resource. Official voluntary
+donation links elsewhere are preserved.
 
-Panel release checks use `nxabc/3x-ui`. An unauthenticated latest-release 404
-means no available update, never a fallback to upstream. Private repositories
-can supply `XUI_PANEL_GITHUB_TOKEN` through a protected service environment file
-(root only, mode 0600); use a fine-grained contents-read token scoped to this
-repository. Authenticated errors remain errors. Tokens are never compiled into
-the binary or sent to redirects. Package downloads are manual: web/CLI panel
-update paths are blocked. The standalone `install.sh` now supports fresh
-Debian/Ubuntu AMD64 installation only, pinned to the personal v3.11.0 full
-package; it refuses an existing panel/database/environment and requires a
-published checksum. It cannot be used to update a running installation.
-Xray's independent official update path is unchanged.
+Panel release checks use `nxabc/3x-ui`, with no upstream fallback. An optional
+`XUI_PANEL_GITHUB_TOKEN` must be supplied securely through the service environment;
+no token is embedded or forwarded on redirects. Automatic panel installation
+is blocked in web/CLI update paths. Xray's official independent update is unchanged.
+The fresh installer is pinned to v3.12.0 and refuses existing installations.
 
-## Build and publication
+## Validation and release
 
-The separate `personal-installer-build.yml` assembles a complete initial-install
-bundle from the verified official v3.11.0 archive and the already released
-personal panel. All original `bin/` files are checked unchanged; the panel
-binary remains byte-for-byte identical to the personal release. Both binary
-and installer source commits are recorded. A real installation is tested on
-a disposable Ubuntu runner (systemd, login HTTP, empty sponsors/404 logos and
-refusal to overwrite), with Debian 13 binary startup checked in a container.
-External domain certificate issuance and full VM acceptance remain separate.
-Publishing these additional assets requires explicitly dispatching `release.yml`
-after this exact commit's full-installer build succeeds. Existing assets are
-never overwritten; the published version/tag stays v3.11.0.
+`privacy-build.yml` tests frontend types/components, Go tests/race checks,
+sponsor HTTP endpoints in an isolated network namespace, and builds a static
+Linux AMD64 panel. It assembles the full package from this same tested panel
+and the checksum-verified official v3.12.0 package. Every original `bin/` file
+must remain unchanged. Ubuntu installation/systemd/HTTP smoke tests and Debian
+13 binary checks run on disposable CI hosts. CI uploads artifacts only; it does
+not publish releases or deploy to a VPS. Review the exact CI commit and results
+before owner approval to publish. Preserve v3.11.0 for rollback.
 
-`privacy-build.yml` tests and builds a **panel-only upgrade artifact** on Ubuntu
-24.04 AMD64. It uploads Actions artifacts and cannot publish releases or deploy.
-The AMD64 binary is statically linked with musl to avoid host glibc version
-dependence. Actual target OS smoke testing is still required.
-The existing full release and Docker workflows now require manual dispatch;
-do not dispatch them until their release packaging has been reviewed and the
-privacy build has passed. A release must be explicitly reviewed and published
-by the owner. This work does not automatically push commits or launch Actions.
-
-Local checks: `node scripts/privacy/check.mjs`, `git diff --check`.
-Go/frontend compilation, Go runtime tests, browser/network acceptance and the
-GitHub Actions run are **pending**, not passing. No binary is supplied yet.
-Do not install this development snapshot in production.
-
-## Required runtime acceptance (isolated Linux test host only)
-
-1. Build the frontend and panel; use a disposable database and test certificates.
-2. Record backend DNS and outbound traffic from process start through login,
-   dashboard, sponsor page, and repeated sponsor API/logo calls. Confirm zero
-   requests to the former `raw.githubusercontent.com/MHSanaei/sponsors/` source
-   or any new advertising host. Other official features legitimately use the
-   network; do not equate all GitHub traffic with advertising.
-3. Inspect browser network logs on all three pages: no sponsor JSON/logo request
-   and no third-party advertising image/script. Check no blank banner remains.
-4. Verify password login, HTTPS, TOTP, representative inbounds/clients,
-   subscription formats, traffic, backup/restore, Telegram and API operations.
-5. Independently update Xray in the test environment; verify the panel binary
-   hash is unchanged. Confirm panel update attempts fail without launching a
-   downloader/process and only fork releases affect version notifications.
-
-The Go privacy test exercises service calls with a live local trap server and
-a default HTTP transport trap. It is a regression guard, not OS-level proof
-against all possible transports. The above packet/browser capture is required.
+Static scanning is not a substitute for runtime/browser network capture.
+Full browser HTTPS/2FA, node/protocol/subscription acceptance on a disposable
+VM remains an owner acceptance step. Do not claim these tests passed from CI alone.
 
 ## Production change and rollback plan (NOT executed)
 
