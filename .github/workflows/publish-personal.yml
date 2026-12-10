@@ -1,6 +1,9 @@
 name: Publish approved Personal Edition v3.12.0
 on:
   workflow_dispatch:
+  push:
+    branches: [personal-edition]
+    paths: [.github/workflows/publish-personal.yml]
 permissions:
   contents: write
   actions: read
@@ -9,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: github.repository == 'nxabc/3x-ui'
+    if: github.repository == 'nxabc/3x-ui' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-24.04
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
