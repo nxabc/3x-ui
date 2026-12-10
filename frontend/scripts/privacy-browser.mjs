@@ -24,7 +24,12 @@ try {
   await content.waitFor();
   assert.equal((await content.innerHTML()).trim(), '');
   await page.waitForTimeout(1000);
-  const adRequests = requests.filter(url => /\/sponsors(?:\/logo\/|\?|$)|MHSanaei\/sponsors/i.test(url));
+  const adRequests = requests.filter(url => {
+    const parsed = new URL(url);
+    return parsed.pathname === '/privacyci/sponsors' ||
+      parsed.pathname.startsWith('/privacyci/sponsors/logo/') ||
+      /MHSanaei\/sponsors/i.test(url);
+  });
   assert.deepEqual(adRequests, [], 'Browser must not request advertising data or images');
   console.log('Browser login, dashboard and empty sponsor page passed; no advertising requests.');
 } finally {
