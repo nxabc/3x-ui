@@ -1,0 +1,56 @@
+name: Publish approved Personal Edition v3.12.0
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: personal-release-v3.12.0
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'nxabc/3x-ui'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Verify approved source and successful build
+        run: |
+          set -euo pipefail
+          run=48581368682
+          test "$(gh api repos/$GH_REPO/actions/runs/$run --jq .conclusion)" = success
+          source=$(gh api repos/$GH_REPO/actions/runs/$run --jq .head_sha)
+          test "$source" = e8f8fd2d545f0bc3a1542bf001d886b9bd25aa7c
+          test "$(git rev-parse refs/tags/v3.12.0)" = be7eecbfe9ccf1aa85509fcb99b259e072eec144
+          git diff --exit-code "$source" refs/tags/v3.12.0 -- frontend internal go.mod go.sum main.go install.sh x-ui.sh scripts
+          test "$(gh release view v3.12.0 --json isDraft --jq .isDraft)" = true
+          test "$(gh api repos/$GH_REPO/releases/tags/v3.12.0 --jq '.assets | length')" = 0
+          gh run download "$run" -n privacy-panel-linux-amd64 -D release-assets
+          gh run download "$run" -n personal-full-installer-v3.12.0 -D release-assets
+      - name: Verify packages and upload without overwriting
+        working-directory: release-assets
+        run: |
+          set -euo pipefail
+          sha256sum -c privacy-panel-linux-amd64.tar.gz.sha256
+          sha256sum -c x-ui-linux-amd64.tar.gz.sha256
+          sha256sum -c install.sh.sha256
+          test "$(cat INSTALLER_SOURCE_COMMIT)" = e8f8fd2d545f0bc3a1542bf001d886b9bd25aa7c
+          gh release upload v3.12.0 ./*
+          gh api repos/$GH_REPO/releases/tags/v3.12.0 > /tmp/release.json
+          python3 - <<'PY'
+          import hashlib,json,pathlib
+          assets = {a['name']:a for a in json.load(open('/tmp/release.json'))['assets']}
+          files = list(pathlib.Path('.').iterdir())
+          assert len(assets) == len(files) == 7
+          for file in files:
+              asset = assets[file.name]
+              assert asset['size'] == file.stat().st_size
+              assert asset['digest'] == 'sha256:' + hashlib.sha256(file.read_bytes()).hexdigest()
+          print('All seven release assets match the tested artifacts.')
+          PY
+      - name: Publish approved stable release as latest
+        run: gh release edit v3.12.0 --draft=false --prerelease=false --latest
